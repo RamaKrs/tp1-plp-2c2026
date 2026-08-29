@@ -1,0 +1,149 @@
+module TP1 where
+data Caja = Bombilla Bool | Nada
+              deriving Eq
+instance Show Caja where
+    show = showDeCaja
+
+showDeCaja :: Caja -> String 
+showDeCaja (Bombilla True) = "Luz prendida"
+showDeCaja (Bombilla False) = "Luz apagada"
+showDeCaja (Nada) = "nada"
+
+data Circuito = Caja     Caja
+              | Serie    Circuito Circuito
+              | Paralelo Caja Circuito Circuito Caja
+                  deriving Eq
+instance Show Circuito where
+    show = showDeCircuito
+
+circuitoEjemplo = Serie
+  ( Paralelo
+    on
+    (Paralelo off cajaNada cajaOn on)
+    (Paralelo Nada cajaOn cajaOff Nada)
+    on
+  )
+  cajaOn
+
+circuitoEjemploEncendido = Serie
+  ( Paralelo
+    on
+    (Paralelo off cajaNada cajaOn on)
+    (Paralelo on cajaOn cajaOff on)
+    on
+  )
+  cajaOn
+
+circuitoInvertidoEjemplo = Serie
+  cajaOn
+  ( Paralelo
+    on
+    (Paralelo Nada cajaOff cajaOn Nada)
+    (Paralelo on cajaOn cajaNada off)
+    on
+  )
+
+
+showDeCircuito :: Circuito -> String
+showDeCircuito (Caja caja) = showDeCaja caja
+showDeCircuito (Serie circuitoInicial circuitoFinal) =
+  (showDeCircuito circuitoInicial) ++ "-" ++ (showDeCircuito circuitoFinal)
+showDeCircuito (Paralelo cajaEntrada circuitoIzquierdo circuitoDerecho cajaSalida) =
+  (showDeCaja cajaEntrada) ++
+  "{" ++ (showDeCircuito circuitoIzquierdo) ++ "}" ++
+  "{" ++ (showDeCircuito circuitoDerecho) ++ "}" ++
+  (showDeCaja cajaSalida)
+
+showDeCircuitoConEstructura :: Circuito -> String
+showDeCircuitoConEstructura (Caja caja) = showDeCaja caja
+showDeCircuitoConEstructura (Serie circuitoInicial circuitoFinal) = "(" ++
+  (showDeCircuitoConEstructura circuitoInicial) ++
+    "-" ++
+  (showDeCircuitoConEstructura circuitoFinal) ++ ")"
+showDeCircuitoConEstructura (Paralelo cajaEntrada circuitoIzquierdo circuitoDerecho cajaSalida) =
+  (showDeCaja cajaEntrada) ++
+  "{" ++ (showDeCircuitoConEstructura circuitoIzquierdo) ++ "}" ++
+  "{" ++ (showDeCircuitoConEstructura circuitoDerecho) ++ "}" ++
+  (showDeCaja cajaSalida)
+
+on  = Bombilla True
+off = Bombilla False
+
+cajaOn   = Caja on
+cajaOff  = Caja off
+cajaNada = Caja Nada
+
+-- Bin a
+-- Caja Caja
+-- 1: recCircuito
+        -- Caja caja    Serie Circuito Circuito y sus subestructuras  Paralelo                                                  - lo que recorremos  
+recCircuito :: (Caja -> b) -> (Circuito -> b -> Circuito -> b -> b) ->  (Caja -> Circuito -> b  -> Circuito -> b  -> Caja -> b) -> Circuito -> b
+recCircuito casoCaja casoSerie casoParalelo circuito = case circuito of
+    Caja caja                                -> casoCaja caja 
+    Serie caja1 caja2                        -> casoSerie caja1 (rec caja1) caja2 (rec caja2) 
+    Paralelo cajaIni circIzq circDer cajaFin -> casoParalelo cajaIni circIzq (rec circIzq) circDer (rec circDer) cajaFin
+  where rec = recCircuito casoCaja casoSerie casoParalelo
+-- 2: foldCircuito
+foldCircuito :: (Caja -> b) -> (b -> b -> b) ->  (Caja -> b -> b -> Caja -> b) -> Circuito -> b
+foldCircuito casoCaja casoSerie casoParalelo = recCircuito casoCaja 
+                                               (\_ recC1 _ recC2 -> casoSerie recC1 recC2 ) 
+                                               (\cajaIni _ recCircIzq _ recCircDer cajaFin -> casoParalelo cajaIni recCircIzq recCircDer cajaFin)
+
+-- 3 invertido
+
+invertido :: Circuito -> Circuito
+invertido = foldCircuito Caja (flip Serie) (\cajaIni recCircIzq recCircDer cajaFin -> Paralelo cajaFin recCircDer recCircIzq cajaIni)
+
+-- 4: hayCaminoIluminado
+
+hayCaminoIluminado = foldCircuito (on ==) (&&) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni == on) && (recCircuitoIzq || recCircuitoDer) && (cajaFin == on))
+
+-- 5: cantidadPrendidas
+
+cantidadPrendidas = undefined -- TODO: COMPLETAR
+
+-- 6: cajasDeCircuito
+
+cajasDeCircuito = undefined -- TODO: COMPLETAR
+
+-- 7: esCircuitoProlijo
+
+esCircuitoProlijo = undefined -- TODO: COMPLETAR
+
+-- 8: circuitoEmprolijado
+
+circuitoEmprolijado = undefined -- TODO: COMPLETAR
+
+-- 9: tienenLaMismaEstructura 
+
+tienenLaMismaEstructura = undefined -- TODO: COMPLETAR
+
+-- 10: subCircuitoMásResistente
+
+subCircuitoMásResistente = undefined -- TODO: COMPLETAR
+
+{-- 11: Demostrar: alternado . alternado = id
+
+alternado :: Circuito -> Circuito
+{AC} alternado (Caja caja) = Caja (cajaAlternada caja)
+{AS} alternado (Serie ci cf) = Serie (alternado ci) (alternado cf)
+{AP} alternado (Paralelo ce ci cd cs) =
+       Paralelo (cajaAlternada ce) (alternado ci) (alternado cd) (cajaAlternada cs)
+
+cajaAlternada :: Caja -> Caja
+{CAN} cajaAlternada Nada = Nada
+{CAB} cajaAlternada Bombilla booleano = Bombilla not booleano
+
+(.) :: (b -> c) -> (a -> b) -> a -> c
+{C} (f . f) x = f (f x)
+
+id :: a -> a
+{I} id x = x
+
+not :: Bool -> Bool
+{NT} not True = False
+{NF} not False = True
+
+-- TODO: COMPLETAR
+
+--}
