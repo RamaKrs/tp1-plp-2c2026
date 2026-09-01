@@ -100,13 +100,15 @@ hayCaminoIluminado = foldCircuito (on ==) (&&) (\cajaIni recCircuitoIzq recCircu
 
 -- 5: cantidadPrendidas
 
-cantidadPrendidas :: Circuito -> Int
-cantidadPrendidas = foldCircuito (\caja -> if caja == on then 1 else 0) (+) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (if cajaIni == on then 1 else 0) + recCircuitoIzq + recCircuitoDer + (if cajaFin == on then 1 else 0))
+cantidadPrendidas :: Circuito-> Int
+cantidadPrendidas = foldCircuito unoSiPrendida (+) 
+                                               (\cajaIni recCircIzq recCircDer cajaFin -> unoSiPrendida cajaIni + recCircIzq + recCircDer + unoSiPrendida cajaFin)
+  where unoSiPrendida caja = if caja == on then 1 else 0
 
 -- 6: cajasDeCircuito
 
 cajasDeCircuito :: Circuito -> [Caja]
-cajasDeCircuito = foldCircuito (\caja -> [caja]) (++) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> [cajaIni] ++ recCircuitoIzq ++ recCircuitoDer ++ [cajaFin] )
+cajasDeCircuito = foldCircuito (:[]) (++) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> cajaIni : recCircuitoIzq ++ recCircuitoDer ++ [cajaFin] )
 
 -- 7: esCircuitoProlijo
 
