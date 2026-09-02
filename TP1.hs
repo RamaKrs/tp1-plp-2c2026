@@ -96,19 +96,33 @@ invertido = foldCircuito Caja (flip Serie) (\cajaIni recCircIzq recCircDer cajaF
 
 -- 4: hayCaminoIluminado
 
+hayCaminoIluminado :: Circuito -> Bool
 hayCaminoIluminado = foldCircuito (on ==) (&&) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni == on) && (recCircuitoIzq || recCircuitoDer) && (cajaFin == on))
 
 -- 5: cantidadPrendidas
 
-cantidadPrendidas = undefined -- TODO: COMPLETAR
+cantidadPrendidas :: Circuito -> Int
+cantidadPrendidas = foldCircuito (\x -> if x == on then 1 else 0) (+) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> sumarCaja cajaIni + sumarCaja cajaFin + recCircuitoIzq + recCircuitoDer)
+
+sumarCaja :: Caja -> Int
+sumarCaja (Bombilla True) = 1
+sumarCaja _ = 0
 
 -- 6: cajasDeCircuito
 
-cajasDeCircuito = undefined -- TODO: COMPLETAR
+cajasDeCircuito :: Circuito -> [Caja]
+cajasDeCircuito = foldCircuito pure (++) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni:recCircuitoIzq) ++ (recCircuitoDer++[cajaFin]))
+-- pure "hello"
+-- ["hello"]
 
 -- 7: esCircuitoProlijo
 
-esCircuitoProlijo = undefined -- TODO: COMPLETAR
+esCircuitoProlijo :: Circuito -> Bool
+esCircuitoProlijo = recCircuito (const True) (\_ recIni cFin recFin -> (not (esSerie cFin)) && recIni && recFin ) (\_ _ recIzq _ recDer _ -> recIzq && recDer)
+
+esSerie :: Circuito -> Bool
+esSerie (Serie _ _) = True
+esSerie _ = False
 
 -- 8: circuitoEmprolijado
 
@@ -116,11 +130,24 @@ circuitoEmprolijado = undefined -- TODO: COMPLETAR
 
 -- 9: tienenLaMismaEstructura 
 
-tienenLaMismaEstructura = undefined -- TODO: COMPLETAR
+tienenLaMismaEstructura :: Circuito -> Circuito -> Bool
+tienenLaMismaEstructura c1 c2 = (foldCircuito
+  (\_ c2sub -> case c2sub of
+    Caja _ -> True
+    _ -> False) 
+  (\recI recD c2sub -> case c2sub of 
+    Serie cI cD -> (recI cI) && (recD cD)
+    _ -> False) 
+  (\cI recI recD cD c2sub -> case c2sub of 
+    Paralelo caja1 cI cD caja2 -> (recI cI) && (recD cD)
+    _ -> False) 
+  c1) c2
 
 -- 10: subCircuitoMásResistente
 
-subCircuitoMásResistente = undefined -- TODO: COMPLETAR
+subCircuitoMásResistente :: Circuito -> Circuito
+subCircuitoMásResistente c = maximum (map resistenciaCircuito (subCircuitos c)) 
+
 
 {-- 11: Demostrar: alternado . alternado = id
 
