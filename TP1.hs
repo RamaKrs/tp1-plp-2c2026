@@ -96,15 +96,20 @@ invertido = foldCircuito Caja (flip Serie) (\cajaIni recCircIzq recCircDer cajaF
 
 -- 4: hayCaminoIluminado
 
-hayCaminoIluminado = foldCircuito (on ==) (&&) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni == on) && (recCircuitoIzq || recCircuitoDer) && (cajaFin == on))
+hayCaminoIluminado = foldCircuito (on ==) (&&) 
+                                  (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni == on) && (recCircuitoIzq || recCircuitoDer) && (cajaFin == on))
 
 -- 5: cantidadPrendidas
 
-cantidadPrendidas = undefined -- TODO: COMPLETAR
+cantidadPrendidas :: Circuito-> Int
+cantidadPrendidas = foldCircuito unoSiPrendida (+) 
+                                               (\cajaIni recCircIzq recCircDer cajaFin -> unoSiPrendida cajaIni + recCircIzq + recCircDer + unoSiPrendida cajaFin)
+  where unoSiPrendida caja = if caja == on then 1 else 0
 
 -- 6: cajasDeCircuito
-
-cajasDeCircuito = undefined -- TODO: COMPLETAR
+cajasDeCircuito :: Circuito-> [Caja]
+cajasDeCircuito = foldCircuito (:[]) (++) 
+                              (\cajaIni recCircIzq recCircDer cajaFin -> cajaIni : recCircIzq ++ recCircDer ++ [cajaFin])
 
 -- 7: esCircuitoProlijo
 
