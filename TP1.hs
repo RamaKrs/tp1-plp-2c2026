@@ -80,13 +80,13 @@ cajaNada = Caja Nada
 recCircuito :: (Caja -> b) -> (Circuito -> b -> Circuito -> b -> b) ->  (Caja -> Circuito -> b  -> Circuito -> b  -> Caja -> b) -> Circuito -> b
 recCircuito casoCaja casoSerie casoParalelo circuito = case circuito of
     Caja caja                                -> casoCaja caja 
-    Serie caja1 caja2                        -> casoSerie caja1 (rec caja1) caja2 (rec caja2) 
+    Serie circ1 circ2                        -> casoSerie circ1 (rec circ1) circ2 (rec circ2) 
     Paralelo cajaIni circIzq circDer cajaFin -> casoParalelo cajaIni circIzq (rec circIzq) circDer (rec circDer) cajaFin
   where rec = recCircuito casoCaja casoSerie casoParalelo
 -- 2: foldCircuito
 foldCircuito :: (Caja -> b) -> (b -> b -> b) ->  (Caja -> b -> b -> Caja -> b) -> Circuito -> b
 foldCircuito casoCaja casoSerie casoParalelo = recCircuito casoCaja 
-                                               (\_ recC1 _ recC2 -> casoSerie recC1 recC2 ) 
+                                               (\_ recCirc1 _ recCirc2 -> casoSerie recCirc1 recCirc2 ) 
                                                (\cajaIni _ recCircIzq _ recCircDer cajaFin -> casoParalelo cajaIni recCircIzq recCircDer cajaFin)
 
 -- 3 invertido
@@ -95,9 +95,8 @@ invertido :: Circuito -> Circuito
 invertido = foldCircuito Caja (flip Serie) (\cajaIni recCircIzq recCircDer cajaFin -> Paralelo cajaFin recCircDer recCircIzq cajaIni)
 
 -- 4: hayCaminoIluminado
-
-hayCaminoIluminado = foldCircuito (on ==) (&&) 
-                                  (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni == on) && (recCircuitoIzq || recCircuitoDer) && (cajaFin == on))
+hayCaminoIluminado :: Circuito -> Bool
+hayCaminoIluminado = foldCircuito (on ==) (&&) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni == on) && (recCircuitoIzq || recCircuitoDer) && (cajaFin == on))
 
 -- 5: cantidadPrendidas
 
@@ -107,9 +106,9 @@ cantidadPrendidas = foldCircuito unoSiPrendida (+)
   where unoSiPrendida caja = if caja == on then 1 else 0
 
 -- 6: cajasDeCircuito
-cajasDeCircuito :: Circuito-> [Caja]
-cajasDeCircuito = foldCircuito (:[]) (++) 
-                              (\cajaIni recCircIzq recCircDer cajaFin -> cajaIni : recCircIzq ++ recCircDer ++ [cajaFin])
+
+cajasDeCircuito :: Circuito -> [Caja]
+cajasDeCircuito = foldCircuito (:[]) (++) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> cajaIni : recCircuitoIzq ++ recCircuitoDer ++ [cajaFin] )
 
 -- 7: esCircuitoProlijo
 
