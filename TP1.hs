@@ -111,9 +111,7 @@ sumarCaja _ = 0
 -- 6: cajasDeCircuito
 
 cajasDeCircuito :: Circuito -> [Caja]
-cajasDeCircuito = foldCircuito pure (++) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni:recCircuitoIzq) ++ (recCircuitoDer++[cajaFin]))
--- pure "hello"
--- ["hello"]
+cajasDeCircuito = foldCircuito (:[]) (++) (\cajaIni recCircuitoIzq recCircuitoDer cajaFin -> (cajaIni:recCircuitoIzq) ++ (recCircuitoDer++[cajaFin]))
 
 -- 7: esCircuitoProlijo
 
@@ -145,9 +143,18 @@ tienenLaMismaEstructura c1 c2 = (foldCircuito
 
 -- 10: subCircuitoMásResistente
 
-subCircuitoMásResistente :: Circuito -> Circuito
-subCircuitoMásResistente c = maximum (map resistenciaCircuito (subCircuitos c)) 
+-- subCircuitoMásResistente :: Circuito -> Circuito
+-- subCircuitoMásResistente c = maxTupla (map (\subc -> (subc, resistenciaCircuito subc)) (subCircuitos c))
 
+subCircuitos :: Circuito -> [Circuito]
+subCircuitos = recCircuito ((:[]) . Caja)
+-- Serie circ1 circ2
+  (\cIni recIni cFin recFin -> (Serie cIni cFin):(recIni++recFin))
+-- Paralelo cajaIni circIzq circDer cajaFin
+  (\cajaIni circIzq recIzq circDer recDer cajaFin -> (Paralelo cajaIni circIzq circDer cajaFin):(Caja cajaIni : (Caja cajaFin :(recIzq ++ recDer))))
+
+maxTupla :: Ord b => [(a, b)] -> (a,b)
+maxTupla = foldr1 (\(c, x) rec -> if x >= snd rec then (c, x) else rec) 
 
 {-- 11: Demostrar: alternado . alternado = id
 
