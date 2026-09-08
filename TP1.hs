@@ -143,19 +143,19 @@ tienenLaMismaEstructura = foldCircuito
 
 -- 10: subCircuitoMásResistente
 
--- subCircuitoMásResistente :: Circuito -> Circuito
--- subCircuitoMásResistente c = maxTupla (map (\subc -> (subc, resistenciaCircuito subc)) (subCircuitos c))
+subCircuitoMásResistente :: Circuito -> Circuito
+--subCircuitoMásResistente c = maxTupla (map (\subc -> (subc, resistenciaCircuito subc)) (subCircuitos c))
+subCircuitoMásResistente c = recCircuito Caja (\cIni recIni cFin recFin -> circuitoDentroDeSerieConMasRes) 
+                                              (\cajaIni circIzq recIzq circDer recDer cajaFin -> circuitoDentroDeParaleloConMasRes)
+  where serie = Serie cIni cFin
+        paralelo = Paralelo cajaIni circIzq circDer cajaFin
+        circuitoDentroDeSerieConMasRes = head [x | x <- [serie, cIni, cFin], 
+                                                    resistenciaCircuito x >= maximum . map resistenciaCircuito [serie, recIni, recFin]]
+        circuitoDentroDeParaleloConMasRes = head [x | x <- [paralelo, cajaIni, circIzq, circDer, cajaFin], 
+                                                      resistenciaCircuito x >= maximum . map resistenciaCircuito [paralelo, cajaIni, recIzq, recDer, cajaFin]]
 
-subCircuitos :: Circuito -> [Circuito]
-subCircuitos = recCircuito ((:[]) . Caja)
--- Serie circ1 circ2
-  (\cIni recIni cFin recFin -> (Serie cIni cFin):(recIni++recFin))
--- Paralelo cajaIni circIzq circDer cajaFin
-  (\cajaIni circIzq recIzq circDer recDer cajaFin -> (Paralelo cajaIni circIzq circDer cajaFin):(Caja cajaIni : (Caja cajaFin :(recIzq ++ recDer))))
-
-maxTupla :: Ord b => [(a, b)] -> (a,b)
-maxTupla = foldr1 (\(c, x) rec -> if x >= snd rec then (c, x) else rec) 
-
+--head [x | x <- [serie, cIni, cFin], resistenciaCircuito x >= maximum . map resistenciaCircuito [serie, cIni, cFin]]
+--head [x | x <- [1,2,3], x*2 >= maximum . map (*2) [1,2,3] ]
 {-- 11: Demostrar: alternado . alternado = id
 
 alternado :: Circuito -> Circuito
@@ -179,5 +179,103 @@ not :: Bool -> Bool
 {NF} not False = True
 
 -- TODO: COMPLETAR
+
+Queremos probar:
+alternado . alternado = id 
+
+Para probar que son lo mismo, vemos que sean iguales de punto a punto, asi que por extensionalidad funcional alcanza con ver:
+∀ c :: circuito. alternado . alternado c = id c
+
+Hacemos inducción sobre c.
+P(c) = alternado . alternado c = id c
+
+Caso Caja:
+P(Caja a) (a :: Caja) :
+
+alternado . alternado (Caja a) = id (Caja a)
+{C} alternado (alternado (Caja a)) = id (Caja a)
+{AC} alternado (Caja (cajaAlternada a)) = id (Caja a)
+{AC} Caja (cajaAlternada (cajaAlternada a)) = id (Caja a)
+
+Lema de generacion de Caja sobre a. 
+  a es Nada o Bombilla b (b :: bool).
+
+a = Nada:
+Caja (cajaAlternada (cajaAlternada Nada)) = id (Caja Nada)
+{CAN*2} Caja Nada = Caja Nada {I}
+
+a = Bombilla b
+Caja (cajaAlternada (cajaAlternada (Bombilla b))) = id (Caja (Bombilla b))
+{CAB*2} Caja (Bombilla not(not b)) = Caja Bombilla b {I}
+
+Si probamos que el lema:
+∀b :: bool. not . not b = b podriamos utilizarlo
+not . not b = b
+{C} not (not b) = b
+
+Necesito hacer lema de generación de bools sobre b para poder aplicar not:
+b es True o False...
+
+b = True:
+not (not True) = True
+{NT} not False = True
+{NF} True = True
+
+b = False:
+not (not False ) = False
+{NF} not True = False
+{NT} False = False
+
+El lema queda probado, podemos aplicarlo... Lo nombramos {NN}
+
+Caja (Bombilla not(not b)) = Caja Bombilla b
+{NN} Caja Bombilla b = Caja Bombilla b
+
+Queda probado el caso base Caja. 
+Ahora queremos ver los casos inductivos.
+
+Caso Serie:
+∀ c1,c2 :: Circuito. (P(c1) ∧ P(c2) => P(Serie c1 c2))
+                      ---------------   --------------
+                            HI               TI
+
+P(Serie c1 c2):
+alternado . alternado (Serie c1 c2) = id (Serie c1 c2)
+{C} alternado (alternado (Serie c1 c2)) = id (Serie c1 c2)
+{AS} alternado (Serie (alternado c1) (alternado c2)) = Serie c1 c2 {I}
+{AS} Serie (alternado (alternado c1)) (alternado (alternado c2)) = Serie c1 c2
+{C} Serie (alternado . alternado c1) (alternado . alternado c2) = Serie c1 c2
+            ------------------------   ------------------------
+                      HI                        HI
+
+{HI} Serie (id c1) (id c2) = Serie c1 c2
+{I*2} Serie c1 c2 = Serie c1 c2
+
+Queda demostrado para circuitos Serie... Nos queda por ver Paralelos
+
+Caso Paralelo:
+∀ cIzq,cDer :: Circuito, ∀ cajaIni, cajaFin :: Caja. (P(cajaIni) ∧ P(cIzq) ∧ p(cDer) ∧ p(cajaFin) => P(Paralelo cajaIni cIzq cDer cajaFin))
+                                                      ------------------------------------------      --------------------------------------
+                                                                        HI                                            TI
+
+P(Paralelo cajaIni cIzq cDer cajaFin)):
+alternado . alternado (Paralelo cajaIni cIzq cDer cajaFin) = id (Paralelo cajaIni cIzq cDer cajaFin)
+{C} alternado (alternado (Paralelo cajaIni cIzq cDer cajaFin)) = Paralelo cajaIni cIzq cDer cajaFin {I}
+{AP} alternado (Paralelo (cajaAlternada cajaIni) (alternado cIzq) (alternado cDer) (cajaAlternada cajaFin)) = Paralelo cajaIni cIzq cDer cajaFin
+{AP} Paralelo cajaAlternada (cajaAlternada cajaIni) alternado (alternado cIzq) alternado (alternado cDer) cajaAlternada (cajaAlternada cajaFin) = Paralelo cajaIni cIzq cDer cajaFin                                                          
+{C} Paralelo cajaAlternada (cajaAlternada cajaIni) (alternado . alternado cIzq) (alternado . alternado cDer) cajaAlternada (cajaAlternada cajaFin) = ...
+{HI} Paralelo cajaAlternada (cajaAlternada cajaIni) cIzq cDer cajaAlternada (cajaAlternada cajaFin) = ...
+
+
+
+
+
+Paralelo Caja Circuito Circuito Caja
+
+alternado :: Circuito -> Circuito
+{AC} alternado (Caja caja) = Caja (cajaAlternada caja)
+{AS} alternado (Serie ci cf) = Serie (alternado ci) (alternado cf)
+{AP} alternado (Paralelo ce ci cd cs) =
+       Paralelo (cajaAlternada ce) (alternado ci) (alternado cd) (cajaAlternada cs)
 
 --}
