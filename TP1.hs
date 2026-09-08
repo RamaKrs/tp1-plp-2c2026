@@ -116,7 +116,7 @@ cajasDeCircuito = foldCircuito (:[]) (++) (\cajaIni recCircuitoIzq recCircuitoDe
 -- 7: esCircuitoProlijo
 
 esCircuitoProlijo :: Circuito -> Bool
-esCircuitoProlijo = recCircuito (const True) (\_ recIni cFin recFin -> (not (esSerie cFin)) && recIni && recFin ) (\_ _ recIzq _ recDer _ -> recIzq && recDer)
+esCircuitoProlijo = recCircuito (const True) (\_ recIni cFin recFin -> not (esSerie cFin) && recIni && recFin ) (\_ _ recIzq _ recDer _ -> recIzq && recDer)
 
 esSerie :: Circuito -> Bool
 esSerie (Serie _ _) = True
@@ -129,17 +129,17 @@ circuitoEmprolijado = undefined -- TODO: COMPLETAR
 -- 9: tienenLaMismaEstructura 
 
 tienenLaMismaEstructura :: Circuito -> Circuito -> Bool
-tienenLaMismaEstructura c1 c2 = (foldCircuito
+tienenLaMismaEstructura = foldCircuito
   (\_ c2sub -> case c2sub of
-    Caja _ -> True
-    _ -> False) 
+                  Caja _ -> True
+                  _ -> False) 
   (\recI recD c2sub -> case c2sub of 
-    Serie cI cD -> (recI cI) && (recD cD)
-    _ -> False) 
+                          Serie cI cD -> recI cI && recD cD
+                          _ -> False) 
   (\cI recI recD cD c2sub -> case c2sub of 
-    Paralelo caja1 cI cD caja2 -> (recI cI) && (recD cD)
-    _ -> False) 
-  c1) c2
+                                Paralelo caja1 cI cD caja2 -> recI cI && recD cD
+                                _ -> False) 
+
 
 -- 10: subCircuitoMásResistente
 
